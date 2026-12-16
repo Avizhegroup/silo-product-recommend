@@ -1,6 +1,6 @@
 <Solution>
   <Folder Name="/docs/">
+    <File Path="Docs/architecture-doc.md" />
     <File Path="Docs/bale-docs.md" />
-    <File Path="Docs/RAG-Chat-Guide.md" />
   </Folder>
 </Solution>
