@@ -1,0 +1,18 @@
+/* Persian UI: Vazirmatn when installed on the client, Tahoma as a safe fallback (no external CDN). */
+html, body, .mud-typography, .mud-button-root, .mud-input, .mud-input-label {
+    font-family: "Vazirmatn", "Vazir", Tahoma, "Segoe UI", sans-serif !important;
+}
+
+#blazor-error-ui {
+    display: none;
+    position: fixed;
+    bottom: 0;
+    inset-inline: 0;
+    padding: 0.75rem 1.25rem;
+    background: #ffffe0;
+    color: #000;
+    z-index: 2000;
+}
+
+#blazor-error-ui .reload { margin-inline-start: 0.5rem; }
+#blazor-error-ui .dismiss { cursor: pointer; margin-inline-start: 1rem; }

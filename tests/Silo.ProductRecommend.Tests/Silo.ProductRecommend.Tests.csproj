@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Silo.ProductRecommend.Domain\Silo.ProductRecommend.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Silo.ProductRecommend.Application\Silo.ProductRecommend.Application.csproj" />
+    <ProjectReference Include="..\..\src\Silo.ProductRecommend.Persistence\Silo.ProductRecommend.Persistence.csproj" />
+    <ProjectReference Include="..\..\src\Silo.ProductRecommend.Infrastructure\Silo.ProductRecommend.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Silo.ProductRecommend.Web\Silo.ProductRecommend.Web.csproj" />
+  </ItemGroup>
+</Project>

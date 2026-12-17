@@ -2,5 +2,17 @@
   <Folder Name="/docs/">
     <File Path="Docs/architecture-doc.md" />
     <File Path="Docs/bale-docs.md" />
+    <File Path="README.md" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Silo.ProductRecommend.Domain/Silo.ProductRecommend.Domain.csproj" />
+    <Project Path="src/Silo.ProductRecommend.Application/Silo.ProductRecommend.Application.csproj" />
+    <Project Path="src/Silo.ProductRecommend.Persistence/Silo.ProductRecommend.Persistence.csproj" />
+    <Project Path="src/Silo.ProductRecommend.Infrastructure/Silo.ProductRecommend.Infrastructure.csproj" />
+    <Project Path="src/Silo.ProductRecommend.Web/Silo.ProductRecommend.Web.csproj" />
+    <Project Path="src/Silo.ProductRecommend.Worker/Silo.ProductRecommend.Worker.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Silo.ProductRecommend.Tests/Silo.ProductRecommend.Tests.csproj" />
   </Folder>
 </Solution>

@@ -1,0 +1,228 @@
+@page "/admin/indexing"
+@attribute [Authorize(Roles = AppRoles.Administrator)]
+@using Silo.ProductRecommend.Application.Dtos
+@using Silo.ProductRecommend.Application.Exceptions
+@using Silo.ProductRecommend.Application.Features.Indexing.Commands
+@using Silo.ProductRecommend.Application.Features.Indexing.Queries
+@inject IDispatcher Dispatcher
+@inject ISnackbar Snackbar
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+<PageTitle>وضعیت ایندکس محصولات</PageTitle>
+
+<MudText Typo="Typo.h5" Class="mb-4">وضعیت ایندکس تصاویر محصولات</MudText>
+
+@if (_overview is null)
+{
+    <MudProgressLinear Indeterminate="true" Class="mb-4" />
+}
+else
+{
+    <MudGrid Class="mb-4">
+        <MudItem xs="12" sm="6" md="3">
+            <MudPaper Class="pa-4" Elevation="1">
+                <MudText Typo="Typo.subtitle2">تصاویر فعال</MudText>
+                <MudText Typo="Typo.h4">@_overview.ActiveImages</MudText>
+                <MudText Typo="Typo.caption">ایندکس‌شده با مدل فعلی: @_overview.IndexedImages</MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <MudPaper Class="pa-4" Elevation="1">
+                <MudText Typo="Typo.subtitle2">در انتظار / در حال پردازش</MudText>
+                <MudText Typo="Typo.h4">@_overview.PendingJobs / @_overview.ProcessingJobs</MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <MudPaper Class="pa-4" Elevation="1">
+                <MudText Typo="Typo.subtitle2">تکمیل‌شده</MudText>
+                <MudText Typo="Typo.h4">@_overview.CompletedJobs</MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <MudPaper Class="pa-4" Elevation="1">
+                <MudText Typo="Typo.subtitle2">ناموفق</MudText>
+                <MudText Typo="Typo.h4" Color="@(_overview.FailedJobs > 0 ? Color.Error : Color.Default)">@_overview.FailedJobs</MudText>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+
+    <MudPaper Class="pa-4 mb-4" Elevation="1">
+        <MudStack Row="true" Spacing="3" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
+            <MudText Typo="Typo.body2">مدل فعلی: <b>@_overview.ModelId</b> (@_overview.ModelVersion)</MudText>
+            <MudSpacer />
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" Disabled="_busy"
+                       StartIcon="@Icons.Material.Filled.Refresh" OnClick="LoadOverviewAsync">بروزرسانی</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_busy"
+                       StartIcon="@Icons.Material.Filled.Sync" OnClick="ReindexOutdatedAsync">ایندکس تصاویر قدیمی</MudButton>
+        </MudStack>
+    </MudPaper>
+
+    <MudText Typo="Typo.h6" Class="mb-2">کارهای ناموفق اخیر</MudText>
+    <MudTable Items="_overview.RecentFailures" Dense="true" Hover="true" Class="mb-6">
+        <HeaderContent>
+            <MudTh>شناسه کار</MudTh>
+            <MudTh>شناسه محصول</MudTh>
+            <MudTh>نوع</MudTh>
+            <MudTh>تعداد تلاش</MudTh>
+            <MudTh>خطا</MudTh>
+            <MudTh>آخرین بروزرسانی</MudTh>
+            <MudTh></MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="شناسه کار">@context.JobId</MudTd>
+            <MudTd DataLabel="شناسه محصول">@context.ProductId</MudTd>
+            <MudTd DataLabel="نوع">@PersianLabels.JobType(context.JobType)</MudTd>
+            <MudTd DataLabel="تعداد تلاش">@context.AttemptCount</MudTd>
+            <MudTd DataLabel="خطا">@context.LastError</MudTd>
+            <MudTd DataLabel="آخرین بروزرسانی">@PersianDateFormatter.Format(context.UpdatedAt)</MudTd>
+            <MudTd>
+                <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning" Disabled="_busy"
+                           OnClick="@(() => RetryJobAsync(context.JobId))">تلاش مجدد</MudButton>
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Typo="Typo.body2">کار ناموفقی وجود ندارد.</MudText>
+        </NoRecordsContent>
+    </MudTable>
+}
+
+<MudText Typo="Typo.h6" Class="mb-2">بررسی یک محصول</MudText>
+<MudPaper Class="pa-4 mb-4" Elevation="1">
+    <MudStack Row="true" Spacing="3" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
+        <MudNumericField T="long?" @bind-Value="_productId" Label="شناسه محصول" Variant="Variant.Outlined"
+                         Min="1" HideSpinButtons="true" Style="max-width: 240px" />
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_busy"
+                   StartIcon="@Icons.Material.Filled.Search" OnClick="SearchProductAsync">نمایش وضعیت</MudButton>
+        @if (_productStatus is { Images.Count: > 0 })
+        {
+            <MudButton Variant="Variant.Outlined" Color="Color.Secondary" Disabled="_busy"
+                       StartIcon="@Icons.Material.Filled.Sync" OnClick="ReindexProductAsync">ایندکس مجدد این محصول</MudButton>
+        }
+    </MudStack>
+</MudPaper>
+
+@if (_productStatus is not null)
+{
+    <MudTable Items="_productStatus.Images" Dense="true" Hover="true">
+        <HeaderContent>
+            <MudTh>مسیر تصویر</MudTh>
+            <MudTh>فعال</MudTh>
+            <MudTh>تعداد بردار</MudTh>
+            <MudTh>مدل</MudTh>
+            <MudTh>آخرین ایندکس</MudTh>
+            <MudTh>آخرین کار</MudTh>
+            <MudTh>خطا</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="مسیر تصویر"><span dir="ltr">@context.RelativePath</span></MudTd>
+            <MudTd DataLabel="فعال">@(context.IsActive ? "بله" : "خیر")</MudTd>
+            <MudTd DataLabel="تعداد بردار">@context.EmbeddingCount</MudTd>
+            <MudTd DataLabel="مدل">@(context.ModelId is null ? "-" : $"{context.ModelId} ({context.ModelVersion})")</MudTd>
+            <MudTd DataLabel="آخرین ایندکس">@PersianDateFormatter.Format(context.LastIndexedAt)</MudTd>
+            <MudTd DataLabel="آخرین کار">
+                @if (context.LatestJobStatus is { } jobStatus)
+                {
+                    <MudChip T="string" Size="Size.Small" Color="@StatusColor(jobStatus)">@PersianLabels.JobStatus(jobStatus)</MudChip>
+                }
+                else
+                {
+                    <span>-</span>
+                }
+            </MudTd>
+            <MudTd DataLabel="خطا">@context.LastError</MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Typo="Typo.body2">برای این محصول تصویری ثبت نشده است.</MudText>
+        </NoRecordsContent>
+    </MudTable>
+}
+
+@code {
+    private IndexingOverviewDto? _overview;
+    private ProductIndexingStatusDto? _productStatus;
+    private long? _productId;
+    private bool _busy;
+
+    protected override Task OnInitializedAsync() => LoadOverviewAsync();
+
+    private static Color StatusColor(IndexingJobStatus status) => status switch
+    {
+        IndexingJobStatus.Completed => Color.Success,
+        IndexingJobStatus.Failed => Color.Error,
+        IndexingJobStatus.Processing => Color.Info,
+        _ => Color.Default
+    };
+
+    private async Task<string> CurrentUserAsync()
+    {
+        var state = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        return state.User.Identity?.Name ?? "unknown";
+    }
+
+    private Task LoadOverviewAsync() =>
+        RunAsync(async () => _overview = await Dispatcher.QueryAsync(new GetIndexingOverviewQuery()));
+
+    private async Task SearchProductAsync()
+    {
+        if (_productId is not > 0)
+        {
+            Snackbar.Add("شناسه محصول را به‌صورت عدد مثبت وارد کنید.", Severity.Warning);
+            return;
+        }
+
+        await RunAsync(async () => _productStatus = await Dispatcher.QueryAsync(new GetProductIndexingStatusQuery(_productId.Value)));
+    }
+
+    private async Task ReindexProductAsync()
+    {
+        if (_productId is not > 0) return;
+
+        await RunAsync(async () =>
+        {
+            var count = await Dispatcher.SendAsync(new ReindexProductCommand(_productId.Value, await CurrentUserAsync()));
+            Snackbar.Add(count > 0 ? $"{count} کار ایندکس در صف قرار گرفت." : "کاری اضافه نشد (تصویری وجود ندارد یا کار فعال دارد).",
+                count > 0 ? Severity.Success : Severity.Info);
+            _productStatus = await Dispatcher.QueryAsync(new GetProductIndexingStatusQuery(_productId.Value));
+            _overview = await Dispatcher.QueryAsync(new GetIndexingOverviewQuery());
+        });
+    }
+
+    private Task ReindexOutdatedAsync() =>
+        RunAsync(async () =>
+        {
+            var count = await Dispatcher.SendAsync(new ReindexOutdatedImagesCommand(await CurrentUserAsync()));
+            Snackbar.Add(count > 0 ? $"{count} کار ایندکس در صف قرار گرفت." : "تصویر قدیمی‌ای پیدا نشد.",
+                count > 0 ? Severity.Success : Severity.Info);
+            _overview = await Dispatcher.QueryAsync(new GetIndexingOverviewQuery());
+        });
+
+    private Task RetryJobAsync(long jobId) =>
+        RunAsync(async () =>
+        {
+            var ok = await Dispatcher.SendAsync(new RetryFailedJobCommand(jobId, await CurrentUserAsync()));
+            Snackbar.Add(ok ? "کار دوباره در صف قرار گرفت." : "این کار قابل تلاش مجدد نیست.", ok ? Severity.Success : Severity.Warning);
+            _overview = await Dispatcher.QueryAsync(new GetIndexingOverviewQuery());
+        });
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        _busy = true;
+        try
+        {
+            await action();
+        }
+        catch (RequestValidationException)
+        {
+            Snackbar.Add("درخواست نامعتبر است.", Severity.Warning);
+        }
+        catch (Exception)
+        {
+            // Details go to server logs via the circuit; users only see a generic message.
+            Snackbar.Add("خطایی رخ داد. لطفاً دوباره تلاش کنید.", Severity.Error);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

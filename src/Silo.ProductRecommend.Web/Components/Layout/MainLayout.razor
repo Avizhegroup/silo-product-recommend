@@ -1,0 +1,47 @@
+@inherits LayoutComponentBase
+
+<MudRTLProvider RightToLeft="true">
+    <MudThemeProvider />
+    <MudPopoverProvider />
+    <MudDialogProvider />
+    <MudSnackbarProvider />
+
+    <MudLayout>
+        <MudAppBar Elevation="1">
+            <AuthorizeView>
+                <Authorized>
+                    <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" OnClick="ToggleDrawer" />
+                </Authorized>
+            </AuthorizeView>
+            <MudText Typo="Typo.h6">سامانه پیشنهاد محصول</MudText>
+            <MudSpacer />
+            <AuthorizeView>
+                <Authorized>
+                    <MudText Typo="Typo.body2" Class="mx-2">@context.User.Identity?.Name</MudText>
+                    <MudButton Href="/Account/LogoutPost" ForceLoad="true" Color="Color.Inherit"
+                               StartIcon="@Icons.Material.Filled.Logout">خروج</MudButton>
+                </Authorized>
+            </AuthorizeView>
+        </MudAppBar>
+
+        <AuthorizeView>
+            <Authorized>
+                <MudDrawer @bind-Open="_drawerOpen" Elevation="2" Variant="@DrawerVariant.Responsive">
+                    <NavMenu />
+                </MudDrawer>
+            </Authorized>
+        </AuthorizeView>
+
+        <MudMainContent>
+            <MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="py-6">
+                @Body
+            </MudContainer>
+        </MudMainContent>
+    </MudLayout>
+</MudRTLProvider>
+
+@code {
+    private bool _drawerOpen = true;
+
+    private void ToggleDrawer() => _drawerOpen = !_drawerOpen;
+}

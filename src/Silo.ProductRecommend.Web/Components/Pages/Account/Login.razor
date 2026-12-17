@@ -1,0 +1,42 @@
+@page "/Account/Login"
+@attribute [AllowAnonymous]
+
+<PageTitle>ورود</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="mt-8">
+    <MudPaper Class="pa-6" Elevation="2">
+        <MudText Typo="Typo.h5" Class="mb-4">ورود به سامانه</MudText>
+
+        @if (ErrorMessage is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-4">@ErrorMessage</MudAlert>
+        }
+
+        @* Plain HTTP form POST: Blazor Server cannot set the auth cookie over SignalR. *@
+        <form method="post" action="/Account/LoginPost">
+            <AntiforgeryToken />
+            <input type="hidden" name="ReturnUrl" value="@ReturnUrl" />
+
+            <MudTextField T="string" Label="نام کاربری" Variant="Variant.Outlined" Class="mb-3"
+                          UserAttributes="@(new Dictionary<string, object> { ["name"] = "UserName", ["autocomplete"] = "username" })" />
+            <MudTextField T="string" Label="گذرواژه" Variant="Variant.Outlined" InputType="InputType.Password"
+                          UserAttributes="@(new Dictionary<string, object> { ["name"] = "Password", ["autocomplete"] = "current-password" })" />
+
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary"
+                       FullWidth="true" Class="mt-4">ورود</MudButton>
+        </form>
+    </MudPaper>
+</MudContainer>
+
+@code {
+    [SupplyParameterFromQuery] public string? ReturnUrl { get; set; }
+
+    [SupplyParameterFromQuery] public string? Error { get; set; }
+
+    private string? ErrorMessage => Error switch
+    {
+        "invalid" => "نام کاربری یا گذرواژه نادرست است.",
+        "locked" => "حساب کاربری به‌دلیل تلاش‌های ناموفق متعدد موقتاً قفل شد. چند دقیقه بعد دوباره تلاش کنید.",
+        _ => null
+    };
+}
