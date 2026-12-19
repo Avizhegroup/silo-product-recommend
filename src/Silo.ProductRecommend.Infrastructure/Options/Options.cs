@@ -31,6 +31,15 @@ public sealed class AiRouterOptions
     }
 }
 
+public sealed class EmbeddingProviderOptions
+{
+    public const string SectionName = "EmbeddingProvider";
+
+    public string Model { get; set; } = string.Empty;
+    public string ApiKey { get; set; } = string.Empty;
+    public int MaxImageBytes { get; set; } = 20 * 1024 * 1024;
+}
+
 public sealed class EmbeddingOptions
 {
     public const string SectionName = "Embedding";

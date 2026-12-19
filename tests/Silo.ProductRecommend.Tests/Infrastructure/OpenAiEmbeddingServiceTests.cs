@@ -97,7 +97,7 @@ public class OpenAiEmbeddingServiceTests
     {
         var results = await Create(Responding(TwoVectors)).EmbedImageAsync(Image(), "image/png", default);
 
-        Assert.Equal(new[] { 0, 1 }, results.Select(r => r.ChunkIndex));
+        Assert.Equal(new int?[] { 0, 1 }, results.Select(r => r.ChunkIndex));
         Assert.Equal(new[] { 0.6f, 0.8f, 0f }, results[0].Vector.ToArray());
         Assert.All(results, r => Assert.Equal(1.0, Math.Sqrt(r.Vector.ToArray().Sum(v => (double)v * v)), 5));
     }

@@ -19,7 +19,7 @@ public sealed class MafChatAgentRunner(OpenAIClient client, LlmOptions options, 
     public Task<string> RunAsync(string agentName, string instructions, AgentInput input, CancellationToken ct)
     {
         var agent = _agents.GetOrAdd(agentName, name =>
-            client.GetChatClient(options.Model).AsAIAgent(instructions: instructions, name: name));
+            client.GetChatClient(options.Model).AsIChatClient().AsAIAgent(instructions: instructions, name: name));
 
         var contents = new List<AIContent> { new TextContent(input.Text) };
         if (input.Image is { Length: > 0 })

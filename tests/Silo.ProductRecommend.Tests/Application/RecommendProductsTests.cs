@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Silo.ProductRecommend.Application.Dtos;
 using Silo.ProductRecommend.Application.Exceptions;
 using Silo.ProductRecommend.Application.Features.Recommendations;
+using Silo.ProductRecommend.Application.Interfaces;
 using Silo.ProductRecommend.Application.Services;
 using Silo.ProductRecommend.Domain.Enums;
 using Silo.ProductRecommend.Tests.Support;
