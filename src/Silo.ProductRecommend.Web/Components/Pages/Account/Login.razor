@@ -3,30 +3,31 @@
 
 <PageTitle>ورود</PageTitle>
 
-<MudContainer MaxWidth="MaxWidth.Small" Class="mt-8">
-    <MudPaper Class="pa-6" Elevation="2">
-        <MudText Typo="Typo.h5" Class="mb-4">ورود به سامانه</MudText>
+<div class="login-box">
+    <h1 class="page-title">ورود به سامانه</h1>
 
-        @if (ErrorMessage is not null)
-        {
-            <MudAlert Severity="Severity.Error" Class="mb-4">@ErrorMessage</MudAlert>
-        }
+    @if (ErrorMessage is not null)
+    {
+        <div class="k-messagebox k-messagebox-error mb-3">@ErrorMessage</div>
+    }
 
-        @* Plain HTTP form POST: Blazor Server cannot set the auth cookie over SignalR. *@
-        <form method="post" action="/Account/LoginPost">
-            <AntiforgeryToken />
-            <input type="hidden" name="ReturnUrl" value="@ReturnUrl" />
+    @* Plain HTTP form POST: Blazor Server cannot set the auth cookie over SignalR. *@
+    <form method="post" action="/Account/LoginPost">
+        <AntiforgeryToken />
+        <input type="hidden" name="ReturnUrl" value="@ReturnUrl" />
 
-            <MudTextField T="string" Label="نام کاربری" Variant="Variant.Outlined" Class="mb-3"
-                          UserAttributes="@(new Dictionary<string, object> { ["name"] = "UserName", ["autocomplete"] = "username" })" />
-            <MudTextField T="string" Label="گذرواژه" Variant="Variant.Outlined" InputType="InputType.Password"
-                          UserAttributes="@(new Dictionary<string, object> { ["name"] = "Password", ["autocomplete"] = "current-password" })" />
+        <div class="field">
+            <label class="k-label" for="UserName">نام کاربری</label>
+            <input id="UserName" name="UserName" class="k-input k-input-md k-rounded-md k-input-solid" autocomplete="username" required />
+        </div>
+        <div class="field">
+            <label class="k-label" for="Password">گذرواژه</label>
+            <input id="Password" name="Password" type="password" class="k-input k-input-md k-rounded-md k-input-solid" autocomplete="current-password" required />
+        </div>
 
-            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary"
-                       FullWidth="true" Class="mt-4">ورود</MudButton>
-        </form>
-    </MudPaper>
-</MudContainer>
+        <TelerikButton ButtonType="@ButtonType.Submit" ThemeColor="@ThemeConstants.Button.ThemeColor.Primary" Class="mt-3">ورود</TelerikButton>
+    </form>
+</div>
 
 @code {
     [SupplyParameterFromQuery] public string? ReturnUrl { get; set; }

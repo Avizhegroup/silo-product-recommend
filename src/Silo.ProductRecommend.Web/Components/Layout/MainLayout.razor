@@ -1,47 +1,52 @@
 @inherits LayoutComponentBase
+@inject AuthenticationStateProvider AuthenticationStateProvider
 
-<MudRTLProvider RightToLeft="true">
-    <MudThemeProvider />
-    <MudPopoverProvider />
-    <MudDialogProvider />
-    <MudSnackbarProvider />
-
-    <MudLayout>
-        <MudAppBar Elevation="1">
+<TelerikRootComponent>
+    <TelerikAppBar>
+        <AppBarSection>
             <AuthorizeView>
                 <Authorized>
-                    <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" OnClick="ToggleDrawer" />
+                    <TelerikButton OnClick="ToggleDrawer">☰</TelerikButton>
                 </Authorized>
             </AuthorizeView>
-            <MudText Typo="Typo.h6">سامانه پیشنهاد محصول</MudText>
-            <MudSpacer />
+        </AppBarSection>
+        <AppBarSection><strong>سامانه پیشنهاد محصول</strong></AppBarSection>
+        <AppBarSpacer />
+        <AppBarSection>
             <AuthorizeView>
                 <Authorized>
-                    <MudText Typo="Typo.body2" Class="mx-2">@context.User.Identity?.Name</MudText>
-                    <MudButton Href="/Account/LogoutPost" ForceLoad="true" Color="Color.Inherit"
-                               StartIcon="@Icons.Material.Filled.Logout">خروج</MudButton>
+                    <span class="app-user">@context.User.Identity?.Name</span>
+                    <a class="k-button k-button-md k-rounded-md k-button-flat" href="/Account/LogoutPost">خروج</a>
                 </Authorized>
             </AuthorizeView>
-        </MudAppBar>
+        </AppBarSection>
+    </TelerikAppBar>
 
-        <AuthorizeView>
-            <Authorized>
-                <MudDrawer @bind-Open="_drawerOpen" Elevation="2" Variant="@DrawerVariant.Responsive">
-                    <NavMenu />
-                </MudDrawer>
-            </Authorized>
-        </AuthorizeView>
-
-        <MudMainContent>
-            <MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="py-6">
-                @Body
-            </MudContainer>
-        </MudMainContent>
-    </MudLayout>
-</MudRTLProvider>
+    @if (_items.Count > 0)
+    {
+        <TelerikDrawer Data="@_items" TItem="NavItem" TextField="@nameof(NavItem.Text)" UrlField="@nameof(NavItem.Url)"
+                       SeparatorField="@nameof(NavItem.Separator)" @bind-Expanded="@_expanded"
+                       Mode="@DrawerMode.Push" Width="260px">
+            <Content>
+                <main class="app-content">@Body</main>
+            </Content>
+        </TelerikDrawer>
+    }
+    else
+    {
+        <main class="app-content">@Body</main>
+    }
+</TelerikRootComponent>
 
 @code {
-    private bool _drawerOpen = true;
+    private IReadOnlyList<NavItem> _items = [];
+    private bool _expanded = true;
 
-    private void ToggleDrawer() => _drawerOpen = !_drawerOpen;
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        _items = NavigationItems.For(state.User);
+    }
+
+    private void ToggleDrawer() => _expanded = !_expanded;
 }

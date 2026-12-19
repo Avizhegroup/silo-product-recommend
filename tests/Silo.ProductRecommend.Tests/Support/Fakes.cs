@@ -1,3 +1,4 @@
+using Silo.ProductRecommend.Application.Dtos;
 using Silo.ProductRecommend.Application.Interfaces;
 
 namespace Silo.ProductRecommend.Tests.Support;
@@ -23,24 +24,58 @@ public sealed class FakeImageStorage : IImageStorage
             : throw new FileNotFoundException("missing", relativePath);
 }
 
-/// <summary>Stand-in for the external embedding provider: no network, fully scriptable.</summary>
+/// <summary>Stand-in for the embedding model: no network, fully scriptable.</summary>
 public sealed class FakeEmbeddingService : IMultimodalEmbeddingService
 {
     public Func<IReadOnlyList<EmbeddingResult>> OnImage { get; set; } = () => [];
+    public Func<string, EmbeddingResult> OnText { get; set; } = _ => throw new NotSupportedException();
     public Exception? ExceptionToThrow { get; set; }
     public int ImageCalls { get; private set; }
+    public int TextCalls { get; private set; }
 
     public Task<IReadOnlyList<EmbeddingResult>> EmbedImageAsync(Stream image, string contentType, CancellationToken cancellationToken)
     {
         ImageCalls++;
-        if (ExceptionToThrow is not null)
-        {
-            throw ExceptionToThrow;
-        }
-
+        if (ExceptionToThrow is not null) throw ExceptionToThrow;
         return Task.FromResult(OnImage());
     }
 
-    public Task<EmbeddingResult> EmbedTextQueryAsync(string text, CancellationToken cancellationToken) =>
-        throw new NotSupportedException();
+    public Task<EmbeddingResult> EmbedTextQueryAsync(string text, CancellationToken cancellationToken)
+    {
+        TextCalls++;
+        if (ExceptionToThrow is not null) throw ExceptionToThrow;
+        return Task.FromResult(OnText(text));
+    }
+}
+
+public sealed class FakeRequirementsExtractor : IRequirementsExtractor
+{
+    public SearchRequirements Result { get; set; } = SearchRequirements.Empty;
+    public bool Throw { get; set; }
+    public int Calls { get; private set; }
+    public RequirementsRequest? LastRequest { get; private set; }
+
+    public Task<SearchRequirements> ExtractAsync(RequirementsRequest request, CancellationToken ct)
+    {
+        Calls++;
+        LastRequest = request;
+        return Throw ? throw new InvalidOperationException("llm down") : Task.FromResult(Result);
+    }
+}
+
+public sealed class FakeReranker : ICandidateReranker
+{
+    public long[] OrderIds { get; set; } = [];
+    public bool Throw { get; set; }
+    public int Calls { get; private set; }
+    public RerankRequest? LastRequest { get; private set; }
+
+    public Task<RerankResult> RerankAsync(RerankRequest request, CancellationToken ct)
+    {
+        Calls++;
+        LastRequest = request;
+        if (Throw) throw new InvalidOperationException("llm down");
+        return Task.FromResult(new RerankResult(
+            OrderIds.Select(id => new RerankedItem(id, $"why {id}", ["match"], ["colour"])).ToList()));
+    }
 }

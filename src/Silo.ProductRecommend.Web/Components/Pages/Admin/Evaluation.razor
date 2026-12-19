@@ -1,0 +1,160 @@
+@page "/admin/evaluation"
+@attribute [Authorize(Roles = AppRoles.Administrator)]
+@inherits PageBase
+@using System.Globalization
+@using Silo.ProductRecommend.Application.Dtos
+@using Silo.ProductRecommend.Application.Features.Evaluation
+
+<PageTitle>ارزیابی کیفیت پیشنهاد</PageTitle>
+<TelerikNotification @ref="Notification" />
+
+<h1 class="page-title">ارزیابی کیفیت پیشنهاد محصول</h1>
+<p>برای هر عبارت جستجو مشخص کنید کدام محصولات پاسخ درست هستند؛ سپس ارزیابی را اجرا و نتایج را قبل و بعد از هر تغییر مقایسه کنید.</p>
+
+<h2 class="section-title">افزودن نمونه ارزیابی</h2>
+<div class="toolbar">
+    <div class="field">
+        <label class="k-label">نام</label>
+        <TelerikTextBox @bind-Value="_name" MaxLength="200" Width="200px" />
+    </div>
+    <div class="field">
+        <label class="k-label">عبارت جستجو</label>
+        <TelerikTextBox @bind-Value="_queryText" MaxLength="1000" Width="320px" />
+    </div>
+    <div class="field">
+        <label class="k-label">شناسه محصولات درست (با ویرگول)</label>
+        <TelerikTextBox @bind-Value="_expected" Width="240px" />
+    </div>
+    <div class="field">
+        <label class="k-label">حداکثر قیمت (اختیاری)</label>
+        <TelerikNumericTextBox @bind-Value="_maxPrice" Min="0" Decimals="0" Format="N0" Width="170px" />
+    </div>
+    <TelerikButton OnClick="AddCaseAsync" Enabled="@(!Busy)" ThemeColor="@ThemeConstants.Button.ThemeColor.Primary">افزودن</TelerikButton>
+</div>
+
+<h2 class="section-title">نمونه‌ها</h2>
+@if (_cases.Count == 0)
+{
+    <p>هنوز نمونه‌ای ثبت نشده است.</p>
+}
+else
+{
+    <TelerikGrid Data="@_cases" Pageable="false" Sortable="false">
+        <GridColumns>
+            <GridColumn Field="@nameof(EvaluationCaseDto.Name)" Title="نام" Width="200px" />
+            <GridColumn Field="@nameof(EvaluationCaseDto.QueryText)" Title="عبارت جستجو" />
+            <GridColumn Title="محصولات درست">
+                <Template><span class="ltr">@string.Join(", ", ((EvaluationCaseDto)context).ExpectedProductIds)</span></Template>
+            </GridColumn>
+            <GridColumn Title="فعال" Width="80px">
+                <Template>@(((EvaluationCaseDto)context).IsActive ? "بله" : "خیر")</Template>
+            </GridColumn>
+            <GridColumn Title="" Width="140px">
+                <Template>
+                    @{ var c = (EvaluationCaseDto)context; }
+                    <TelerikButton Enabled="@(!Busy)" OnClick="@(() => ToggleCaseAsync(c))">@(c.IsActive ? "غیرفعال کردن" : "فعال کردن")</TelerikButton>
+                </Template>
+            </GridColumn>
+        </GridColumns>
+    </TelerikGrid>
+}
+
+<h2 class="section-title">اجرای ارزیابی</h2>
+<div class="toolbar">
+    <div class="field">
+        <label class="k-label">روش</label>
+        <TelerikDropDownList Data="@Strategies" @bind-Value="_strategy" Width="220px" />
+    </div>
+    <div class="field">
+        <label class="k-label">K</label>
+        <TelerikNumericTextBox @bind-Value="_k" Min="1" Max="50" Decimals="0" Format="0" Width="100px" />
+    </div>
+    <TelerikButton OnClick="RunAsyncEvaluation" Enabled="@(!Busy)" ThemeColor="@ThemeConstants.Button.ThemeColor.Primary">اجرا</TelerikButton>
+</div>
+@if (Busy)
+{
+    <p>در حال اجرا... (روش «Full» از مدل زبانی استفاده می‌کند و ممکن است طول بکشد)</p>
+}
+
+<h2 class="section-title">اجراهای قبلی</h2>
+@if (_runs.Count == 0)
+{
+    <p>هنوز اجرایی انجام نشده است.</p>
+}
+else
+{
+    <TelerikGrid Data="@_runs" Pageable="false" Sortable="false">
+        <GridColumns>
+            <GridColumn Title="زمان" Width="170px">
+                <Template>@PersianDateFormatter.Format(((EvaluationRunDto)context).StartedAt)</Template>
+            </GridColumn>
+            <GridColumn Field="@nameof(EvaluationRunDto.Strategy)" Title="روش" Width="130px" />
+            <GridColumn Field="@nameof(EvaluationRunDto.CaseCount)" Title="نمونه" Width="80px" />
+            <GridColumn Field="@nameof(EvaluationRunDto.K)" Title="K" Width="60px" />
+            <GridColumn Field="@nameof(EvaluationRunDto.Recall)" Title="Recall" DisplayFormat="{0:P1}" Width="100px" />
+            <GridColumn Field="@nameof(EvaluationRunDto.Precision)" Title="Precision" DisplayFormat="{0:P1}" Width="100px" />
+            <GridColumn Field="@nameof(EvaluationRunDto.Ndcg)" Title="nDCG" DisplayFormat="{0:P1}" Width="100px" />
+            <GridColumn Field="@nameof(EvaluationRunDto.ConstraintViolationRate)" Title="نقض فیلتر" DisplayFormat="{0:P1}" Width="110px" />
+            <GridColumn Field="@nameof(EvaluationRunDto.AverageLatencyMs)" Title="میانگین (ms)" DisplayFormat="{0:N0}" Width="120px" />
+            <GridColumn Field="@nameof(EvaluationRunDto.P95LatencyMs)" Title="P95 (ms)" DisplayFormat="{0:N0}" Width="100px" />
+            <GridColumn Title="مدل">
+                <Template><span class="ltr">@(((EvaluationRunDto)context).ModelId) / @(((EvaluationRunDto)context).ModelVersion)</span></Template>
+            </GridColumn>
+        </GridColumns>
+    </TelerikGrid>
+}
+
+@code {
+    private static readonly List<string> Strategies = [EvaluationStrategies.RetrievalOnly, EvaluationStrategies.Full];
+
+    private IReadOnlyList<EvaluationCaseDto> _cases = [];
+    private IReadOnlyList<EvaluationRunDto> _runs = [];
+    private string? _name;
+    private string? _queryText;
+    private string? _expected;
+    private decimal? _maxPrice;
+    private string _strategy = EvaluationStrategies.RetrievalOnly;
+    private int? _k = 10;
+
+    protected override Task OnInitializedAsync() => RefreshAsync();
+
+    private Task RefreshAsync() =>
+        RunAsync(async () =>
+        {
+            _cases = await Dispatcher.QueryAsync(new ListEvaluationCasesQuery());
+            _runs = await Dispatcher.QueryAsync(new ListEvaluationRunsQuery());
+        });
+
+    private Task AddCaseAsync() =>
+        RunAsync(async () =>
+        {
+            var ids = (_expected ?? string.Empty)
+                .Split(new[] { ',', '،', ' ' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(s => long.TryParse(s, NumberStyles.None, CultureInfo.InvariantCulture, out var id) ? id : 0)
+                .ToList();
+
+            await Dispatcher.SendAsync(new CreateEvaluationCaseCommand(
+                _name ?? string.Empty, _queryText ?? string.Empty,
+                new RecommendationFilters(MaxPrice: _maxPrice), ids, await CurrentUserNameAsync()));
+
+            _name = _queryText = _expected = null;
+            _maxPrice = null;
+            NotifySuccess("نمونه ارزیابی افزوده شد.");
+            _cases = await Dispatcher.QueryAsync(new ListEvaluationCasesQuery());
+        });
+
+    private Task ToggleCaseAsync(EvaluationCaseDto c) =>
+        RunAsync(async () =>
+        {
+            await Dispatcher.SendAsync(new SetEvaluationCaseActiveCommand(c.Id, !c.IsActive, await CurrentUserNameAsync()));
+            _cases = await Dispatcher.QueryAsync(new ListEvaluationCasesQuery());
+        });
+
+    private Task RunAsyncEvaluation() =>
+        RunAsync(async () =>
+        {
+            var run = await Dispatcher.SendAsync(new RunEvaluationCommand(_strategy, _k ?? 10, await CurrentUserNameAsync()));
+            NotifySuccess($"ارزیابی کامل شد: Recall {run.Recall:P1}، nDCG {run.Ndcg:P1}.");
+            _runs = await Dispatcher.QueryAsync(new ListEvaluationRunsQuery());
+        });
+}

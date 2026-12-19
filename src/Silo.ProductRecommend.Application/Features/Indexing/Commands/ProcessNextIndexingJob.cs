@@ -2,6 +2,7 @@ using Silo.ProductRecommend.Application.Abstractions;
 using Silo.ProductRecommend.Application.Exceptions;
 using Silo.ProductRecommend.Application.Helpers;
 using Silo.ProductRecommend.Application.Interfaces;
+using Silo.ProductRecommend.Application.Services;
 using Silo.ProductRecommend.Domain.Entities;
 using Silo.ProductRecommend.Domain.Enums;
 
@@ -59,6 +60,7 @@ public sealed class ProcessNextIndexingJobHandler(
                 return true;
             });
 
+            RecommendationMetrics.RecordIndexingJob("completed");
             return new ProcessJobResult(ProcessJobOutcome.Completed, jobId, entities.Count);
         }
         catch (OperationCanceledException)
@@ -115,6 +117,7 @@ public sealed class ProcessNextIndexingJobHandler(
         var delay = BackoffCalculator.Compute(job.AttemptCount, settings.BaseRetryDelay, settings.MaxRetryDelay);
         var status = job.RegisterFailure(error, isTransient, settings.MaxAttempts, Now, delay);
         await jobs.UpdateAsync(job, ct);
+        RecommendationMetrics.RecordIndexingJob(status == IndexingJobStatus.Failed ? "failed" : "retry");
 
         return new ProcessJobResult(
             status == IndexingJobStatus.Failed ? ProcessJobOutcome.Failed : ProcessJobOutcome.WillRetry,

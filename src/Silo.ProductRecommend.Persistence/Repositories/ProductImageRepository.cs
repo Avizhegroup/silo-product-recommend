@@ -31,6 +31,17 @@ public sealed class ProductImageRepository(ApplicationDbContext db) : IProductIm
         await db.SaveChangesAsync(ct);
     }
 
+    public Task<ProductImage?> GetByPublicIdAsync(Guid publicId, CancellationToken ct) =>
+        db.ProductImages.AsNoTracking().FirstOrDefaultAsync(x => x.PublicId == publicId, ct);
+
+    public async Task<IReadOnlyDictionary<long, Guid>> GetPublicIdsAsync(IReadOnlyCollection<long> imageIds, CancellationToken ct)
+    {
+        var ids = imageIds.ToList();
+        return await db.ProductImages.AsNoTracking()
+            .Where(x => ids.Contains(x.Id))
+            .ToDictionaryAsync(x => x.Id, x => x.PublicId, ct);
+    }
+
     public Task<int> CountActiveAsync(CancellationToken ct) =>
         db.ProductImages.CountAsync(x => x.IsActive, ct);
 

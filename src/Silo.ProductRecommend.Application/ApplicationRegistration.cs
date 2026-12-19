@@ -13,6 +13,7 @@ public static class ApplicationRegistration
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<IDispatcher, Dispatcher>();
         services.AddScoped<IndexingJobScheduler>();
+        services.AddScoped<RecommendationPipeline>();
 
         var handlerInterfaces = new[] { typeof(ICommandHandler<,>), typeof(IQueryHandler<,>) };
         var concreteTypes = typeof(ApplicationRegistration).Assembly.GetTypes()

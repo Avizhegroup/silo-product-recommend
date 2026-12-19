@@ -1,0 +1,63 @@
+@page "/admin/monitoring"
+@attribute [Authorize(Roles = AppRoles.Administrator)]
+@inherits PageBase
+@using Silo.ProductRecommend.Application.Dtos
+@using Silo.ProductRecommend.Application.Features.Monitoring
+
+<PageTitle>پایش و آمار</PageTitle>
+<TelerikNotification @ref="Notification" />
+
+<h1 class="page-title">پایش و آمار پیشنهاد محصول</h1>
+
+<div class="toolbar">
+    <TelerikButton OnClick="LoadAsync" Enabled="@(!Busy)">بروزرسانی</TelerikButton>
+</div>
+
+@if (_summary is null)
+{
+    <p>در حال بارگذاری...</p>
+}
+else
+{
+    <div class="stat-grid">
+        <StatCard Title="درخواست‌ها" Value="@_summary.Requests.ToString("N0")" Caption="@($"{_summary.WindowHours} ساعت گذشته")" />
+        <StatCard Title="نتایج کاهش‌یافته" Value="@_summary.DegradedRequests.ToString("N0")" Caption="مرحله هوش مصنوعی ناموفق بود" Danger="@(_summary.DegradedRequests > 0)" />
+        <StatCard Title="تأخیر میانه / ۹۵٪" Value="@($"{_summary.P50Ms:N0} / {_summary.P95Ms:N0} ms")" />
+        <StatCard Title="میانگین امبدینگ / مدل زبانی" Value="@($"{_summary.AverageEmbeddingMs:N0} / {_summary.AverageLlmMs:N0} ms")" />
+    </div>
+
+    <h2 class="section-title">درخواست‌های اخیر</h2>
+    @if (_summary.Recent.Count == 0)
+    {
+        <p>هنوز درخواستی ثبت نشده است.</p>
+    }
+    else
+    {
+        <TelerikGrid Data="@_summary.Recent" Pageable="false" Sortable="false">
+            <GridColumns>
+                <GridColumn Title="زمان" Width="170px">
+                    <Template>@PersianDateFormatter.Format(((RecentRecommendationDto)context).CreatedAt)</Template>
+                </GridColumn>
+                <GridColumn Field="@nameof(RecentRecommendationDto.RequestedBy)" Title="کاربر" Width="140px" />
+                <GridColumn Title="نوع" Width="110px">
+                    <Template>@PersianLabels.Mode(((RecentRecommendationDto)context).Mode)</Template>
+                </GridColumn>
+                <GridColumn Field="@nameof(RecentRecommendationDto.QueryText)" Title="متن جستجو" />
+                <GridColumn Field="@nameof(RecentRecommendationDto.ResultCount)" Title="تعداد نتیجه" Width="110px" />
+                <GridColumn Field="@nameof(RecentRecommendationDto.TotalMs)" Title="مدت (ms)" Width="100px" DisplayFormat="{0:N0}" />
+                <GridColumn Title="وضعیت" Width="120px">
+                    <Template>@(((RecentRecommendationDto)context).Degraded ? "کاهش‌یافته" : "عادی")</Template>
+                </GridColumn>
+            </GridColumns>
+        </TelerikGrid>
+    }
+}
+
+@code {
+    private MonitoringSummaryDto? _summary;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private Task LoadAsync() =>
+        RunAsync(async () => _summary = await Dispatcher.QueryAsync(new GetMonitoringSummaryQuery()));
+}

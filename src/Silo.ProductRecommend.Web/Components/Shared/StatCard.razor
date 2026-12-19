@@ -1,0 +1,19 @@
+<TelerikCard>
+    <CardHeader>
+        <CardTitle>@Title</CardTitle>
+    </CardHeader>
+    <CardBody>
+        <div class="stat-value @(Danger ? "stat-danger" : null)">@Value</div>
+        @if (!string.IsNullOrWhiteSpace(Caption))
+        {
+            <div class="stat-caption">@Caption</div>
+        }
+    </CardBody>
+</TelerikCard>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Value { get; set; } = string.Empty;
+    [Parameter] public string? Caption { get; set; }
+    [Parameter] public bool Danger { get; set; }
+}

@@ -30,6 +30,10 @@ public static class PersistenceRegistration
         services.AddScoped<IProductImageRepository, ProductImageRepository>();
         services.AddScoped<IIndexingJobRepository, IndexingJobRepository>();
         services.AddScoped<IProductImageEmbeddingRepository, ProductImageEmbeddingRepository>();
+        services.AddScoped<IVectorSearchRepository, VectorSearchRepository>();
+        services.AddScoped<ICatalogRepository, CatalogRepository>();
+        services.AddScoped<IRecommendationRepository, RecommendationRepository>();
+        services.AddScoped<IEvaluationRepository, EvaluationRepository>();
         services.AddScoped<ITransactionRunner, EfTransactionRunner>();
         services.AddScoped<IAuditService, EfAuditService>();
         return services;

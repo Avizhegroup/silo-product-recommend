@@ -5,6 +5,7 @@ using Silo.ProductRecommend.Domain.Enums;
 using Silo.ProductRecommend.Web.Components.Pages;
 using Silo.ProductRecommend.Web.Components.Pages.Account;
 using Silo.ProductRecommend.Web.Components.Pages.Admin;
+using Silo.ProductRecommend.Web.Navigation;
 using Silo.ProductRecommend.Web.Helpers;
 using Silo.ProductRecommend.Web.Security;
 
@@ -105,6 +106,22 @@ public class PageAccessTests
         Assert.Null(authorize.Roles);
     }
 
+    [Theory]
+    [InlineData(typeof(Evaluation), "/admin/evaluation")]
+    [InlineData(typeof(Monitoring), "/admin/monitoring")]
+    public void OtherAdminPages_AreRestrictedToAdministrators(Type page, string route)
+    {
+        Assert.Equal(route, page.GetCustomAttribute<RouteAttribute>()!.Template);
+        Assert.Equal(AppRoles.Administrator, Assert.Single(page.GetCustomAttributes<AuthorizeAttribute>()).Roles);
+    }
+
+    [Fact]
+    public void RecommendPage_IsForAnySignedInUser()
+    {
+        Assert.Equal("/recommend", typeof(Recommend).GetCustomAttribute<RouteAttribute>()!.Template);
+        Assert.Null(Assert.Single(typeof(Recommend).GetCustomAttributes<AuthorizeAttribute>()).Roles);
+    }
+
     [Fact]
     public void EveryRoutablePage_DeclaresItsAccessExplicitly()
     {
@@ -118,29 +135,5 @@ public class PageAccessTests
             var declared = page.GetCustomAttributes<AuthorizeAttribute>().Any() || page.GetCustomAttribute<AllowAnonymousAttribute>() is not null;
             Assert.True(declared, $"{page.FullName} has a @page route but neither [Authorize] nor [AllowAnonymous].");
         }
-    }
-
-    [Fact]
-    public void NavMenu_ShowsTheAdminLink_OnlyInsideTheAdministratorBlock()
-    {
-        var navMenu = File.ReadAllText(Path.Combine(FindRepositoryRoot(), "src", "Silo.ProductRecommend.Web", "Components", "Layout", "NavMenu.razor"));
-
-        var blockStart = navMenu.IndexOf("<AuthorizeView Roles=\"@AppRoles.Administrator\">", StringComparison.Ordinal);
-        var link = navMenu.IndexOf("href=\"/admin/indexing\"", StringComparison.OrdinalIgnoreCase);
-        var blockEnd = navMenu.IndexOf("</AuthorizeView>", StringComparison.Ordinal);
-
-        Assert.True(blockStart >= 0, "Administrator AuthorizeView block is missing.");
-        Assert.True(blockStart < link && link < blockEnd, "The /admin/indexing link must be inside the Administrator AuthorizeView.");
-    }
-
-    private static string FindRepositoryRoot()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Silo.ProductRecommend.slnx")))
-        {
-            dir = dir.Parent;
-        }
-
-        return dir?.FullName ?? throw new InvalidOperationException("Repository root (Silo.ProductRecommend.slnx) not found.");
     }
 }

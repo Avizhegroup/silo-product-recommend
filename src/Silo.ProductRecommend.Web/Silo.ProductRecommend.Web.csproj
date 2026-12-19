@@ -6,7 +6,7 @@
     <ProjectReference Include="..\Silo.ProductRecommend.Infrastructure\Silo.ProductRecommend.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="MudBlazor" />
+    <PackageReference Include="Telerik.UI.for.Blazor" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>

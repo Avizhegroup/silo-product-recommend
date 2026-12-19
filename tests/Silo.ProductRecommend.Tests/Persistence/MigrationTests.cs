@@ -74,7 +74,12 @@ public class MigrationTests
         await using var db = NewContext(connection);
 
         Assert.Equal(
-            new[] { "20261217000000_InitialIdentity", "20261217000100_AddProductIndexing" },
+            new[]
+            {
+                "20261217000000_InitialIdentity",
+                "20261217000100_AddProductIndexing",
+                "20261218000000_AddRecommendations"
+            },
             db.Database.GetMigrations());
     }
 
@@ -87,7 +92,7 @@ public class MigrationTests
         await db.Database.MigrateAsync();
 
         Assert.Empty(await db.Database.GetPendingMigrationsAsync());
-        Assert.Equal(2, (await db.Database.GetAppliedMigrationsAsync()).Count());
+        Assert.Equal(3, (await db.Database.GetAppliedMigrationsAsync()).Count());
     }
 
     [Fact]
@@ -118,7 +123,11 @@ public class MigrationTests
         await using (var db = NewContext(migrated)) await db.Database.MigrateAsync();
         await using (var db = NewContext(created)) await db.Database.EnsureCreatedAsync();
 
-        var tables = new[] { "ProductImages", "ProductImageEmbeddings", "IndexingJobs", "AuditLogs" };
+        var tables = new[]
+        {
+            "ProductImages", "ProductImageEmbeddings", "IndexingJobs", "AuditLogs",
+            "RecommendationRequests", "EvaluationCases", "EvaluationRuns", "EvaluationCaseResults"
+        };
         var fromMigrations = ReadIndexes(migrated, tables);
         var fromModel = ReadIndexes(created, tables);
 
@@ -141,5 +150,30 @@ public class MigrationTests
         var schema = ReadSchema(connection);
         Assert.DoesNotContain("ProductImages", schema.Keys);
         Assert.Contains("AspNetUsers", schema.Keys);
+    }
+
+    [Fact]
+    public async Task Down_FromLatest_RemovesOnlyTheRecommendationTables()
+    {
+        using var connection = OpenMemory();
+        await using var db = NewContext(connection);
+        await db.Database.MigrateAsync();
+
+        await db.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>().MigrateAsync("20261217000100_AddProductIndexing");
+
+        var schema = ReadSchema(connection);
+        Assert.DoesNotContain("RecommendationRequests", schema.Keys);
+        Assert.DoesNotContain("EvaluationRuns", schema.Keys);
+        Assert.Contains("ProductImages", schema.Keys);
+    }
+
+    [Fact]
+    public async Task MigrationsDoNotCreateTheCatalogueView()
+    {
+        using var connection = OpenMemory();
+        await using var db = NewContext(connection);
+        await db.Database.MigrateAsync();
+
+        Assert.DoesNotContain("vw_ProductCatalog", ReadSchema(connection).Keys); // owned by the existing catalogue
     }
 }

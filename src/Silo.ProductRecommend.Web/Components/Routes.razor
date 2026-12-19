@@ -8,18 +8,18 @@
                 }
                 else
                 {
-                    <MudAlert Severity="Severity.Error" Class="ma-4">شما دسترسی لازم برای مشاهده این صفحه را ندارید.</MudAlert>
+                    <div class="k-messagebox k-messagebox-error m-4">شما دسترسی لازم برای مشاهده این صفحه را ندارید.</div>
                 }
             </NotAuthorized>
             <Authorizing>
-                <MudProgressLinear Indeterminate="true" />
+                <p class="m-4">در حال بررسی دسترسی...</p>
             </Authorizing>
         </AuthorizeRouteView>
         <FocusOnNavigate RouteData="routeData" Selector="h1" />
     </Found>
     <NotFound>
         <LayoutView Layout="typeof(Layout.MainLayout)">
-            <MudAlert Severity="Severity.Warning" Class="ma-4">صفحه مورد نظر پیدا نشد.</MudAlert>
+            <div class="k-messagebox k-messagebox-warning m-4">صفحه مورد نظر پیدا نشد.</div>
         </LayoutView>
     </NotFound>
 </Router>

@@ -1,0 +1,156 @@
+@page "/recommend"
+@attribute [Authorize]
+@inherits PageBase
+@using Silo.ProductRecommend.Application
+@using Silo.ProductRecommend.Application.Dtos
+@using Silo.ProductRecommend.Application.Features.Recommendations
+@inject RecommendationSettings Settings
+
+<PageTitle>جستجوی محصول مشابه</PageTitle>
+<TelerikNotification @ref="Notification" />
+
+<h1 class="page-title">جستجوی محصول مشابه</h1>
+<p>توضیح محصول مورد نظر را بنویسید، تصویر نمونه بارگذاری کنید، یا هر دو.</p>
+
+<div class="field">
+    <label class="k-label">توضیح محصول</label>
+    <TelerikTextArea @bind-Value="_query" Rows="3" MaxLength="@Settings.MaxQueryLength" Placeholder="مثلاً: صندلی اداری چرمی مشکی با دسته‌های قابل تنظیم" />
+</div>
+
+<div class="field">
+    <label class="k-label">تصویر نمونه (JPEG، PNG یا WebP، حداکثر @(Settings.MaxQueryImageBytes / 1024 / 1024) مگابایت)</label>
+    <InputFile OnChange="OnImageSelected" accept="image/jpeg,image/png,image/webp" />
+    @if (_imageName is not null)
+    {
+        <div class="product-meta">تصویر انتخاب‌شده: <span class="ltr">@_imageName</span>
+            <TelerikButton OnClick="ClearImage">حذف تصویر</TelerikButton></div>
+    }
+</div>
+
+<div class="toolbar">
+    <div class="field">
+        <label class="k-label">حداقل قیمت</label>
+        <TelerikNumericTextBox @bind-Value="_minPrice" Min="0" Decimals="0" Format="N0" Width="170px" />
+    </div>
+    <div class="field">
+        <label class="k-label">حداکثر قیمت</label>
+        <TelerikNumericTextBox @bind-Value="_maxPrice" Min="0" Decimals="0" Format="N0" Width="170px" />
+    </div>
+    <div class="field">
+        <label class="k-label">واحد پول</label>
+        <TelerikTextBox @bind-Value="_currency" MaxLength="10" Width="110px" />
+    </div>
+    <div class="field">
+        <label class="k-label">برندهای مستثنی (با ویرگول جدا کنید)</label>
+        <TelerikTextBox @bind-Value="_excludedBrands" Width="260px" />
+    </div>
+    <div class="field">
+        <label class="k-label">فقط موجود</label>
+        <TelerikCheckBox @bind-Value="_inStockOnly" />
+    </div>
+    <TelerikButton OnClick="@(() => SearchAsync(1))" Enabled="@(!Busy)" ThemeColor="@ThemeConstants.Button.ThemeColor.Primary">جستجو</TelerikButton>
+</div>
+
+@if (Busy)
+{
+    <p>در حال جستجو...</p>
+}
+
+@if (_result is not null)
+{
+    @foreach (var warning in _result.Warnings)
+    {
+        <div class="k-messagebox k-messagebox-warning mb-3">@PersianLabels.Warning(warning)</div>
+    }
+
+    @if (_result.Products.Count == 0)
+    {
+        <p>محصولی با این مشخصات پیدا نشد. فیلترها را کمتر کنید یا توضیح را تغییر دهید.</p>
+    }
+    else
+    {
+        <p>@_result.TotalCount.ToString("N0") نتیجه (صفحه @_result.Page)</p>
+        <div class="product-grid">
+            @foreach (var p in _result.Products)
+            {
+                <TelerikCard>
+                    <CardHeader>
+                        <CardTitle>@p.Rank. @p.Title</CardTitle>
+                    </CardHeader>
+                    <CardBody>
+                        @if (p.ImageUrl is not null)
+                        {
+                            <img class="product-image" src="@p.ImageUrl" alt="@p.Title" loading="lazy" />
+                        }
+                        <div class="product-meta">
+                            @if (p.Brand is not null) { <span>برند: @p.Brand — </span> }
+                            @if (p.Category is not null) { <span>دسته: @p.Category</span> }
+                        </div>
+                        <div class="product-meta">
+                            @(p.Price is { } price ? $"{price:N0} {p.Currency}" : "قیمت نامشخص") —
+                            <span class="@(p.InStock ? "badge-ok" : "badge-no")">@(p.InStock ? "موجود" : "ناموجود")</span>
+                            — شباهت: @((p.RelevanceScore * 100).ToString("N0"))٪
+                        </div>
+                        @if (p.Explanation is not null)
+                        {
+                            <div class="product-explain">@p.Explanation</div>
+                            @if (p.UnverifiedAttributes.Count > 0)
+                            {
+                                <div class="product-meta">تأیید‌نشده در اطلاعات کاتالوگ: @string.Join("، ", p.UnverifiedAttributes)</div>
+                            }
+                        }
+                    </CardBody>
+                </TelerikCard>
+            }
+        </div>
+
+        <div class="toolbar">
+            <TelerikButton OnClick="@(() => SearchAsync(_result.Page - 1))" Enabled="@(!Busy && _result.Page > 1)">صفحه قبل</TelerikButton>
+            <TelerikButton OnClick="@(() => SearchAsync(_result.Page + 1))" Enabled="@(!Busy && _result.Page * _result.PageSize < _result.TotalCount)">صفحه بعد</TelerikButton>
+        </div>
+    }
+}
+
+@code {
+    private string? _query;
+    private byte[]? _image;
+    private string? _imageName;
+    private decimal? _minPrice;
+    private decimal? _maxPrice;
+    private string? _currency;
+    private string? _excludedBrands;
+    private bool _inStockOnly;
+    private RecommendationResultDto? _result;
+
+    private async Task OnImageSelected(InputFileChangeEventArgs e)
+    {
+        await RunAsync(async () =>
+        {
+            using var buffer = new MemoryStream();
+            await using var stream = e.File.OpenReadStream(Settings.MaxQueryImageBytes);
+            await stream.CopyToAsync(buffer);
+            _image = buffer.ToArray();
+            _imageName = e.File.Name;
+        });
+
+        if (_image is null) _imageName = null;
+    }
+
+    private void ClearImage()
+    {
+        _image = null;
+        _imageName = null;
+    }
+
+    private Task SearchAsync(int page) =>
+        RunAsync(async () =>
+        {
+            var brands = (_excludedBrands ?? string.Empty)
+                .Split(new[] { ',', '،' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+            _result = await Dispatcher.SendAsync(new RecommendProductsCommand(
+                _query, _image,
+                new RecommendationFilters(_minPrice, _maxPrice, _currency, _inStockOnly, brands),
+                Math.Max(1, page), Settings.DefaultPageSize, await CurrentUserNameAsync()));
+        });
+}

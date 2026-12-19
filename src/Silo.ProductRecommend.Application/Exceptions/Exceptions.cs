@@ -15,3 +15,6 @@ public sealed class IndexingFailureException(string message, bool isTransient) :
 {
     public bool IsTransient { get; } = isTransient;
 }
+
+/// <summary>The LLM answered, but not with usable, valid structured output.</summary>
+public sealed class LlmOutputException(string message) : Exception(message);

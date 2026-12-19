@@ -1,8 +1,11 @@
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
-using MudBlazor.Services;
+using System.Threading.RateLimiting;
 using Silo.ProductRecommend.Application;
 using Silo.ProductRecommend.Infrastructure;
 using Silo.ProductRecommend.Persistence;
+using Microsoft.AspNetCore.RateLimiting;
 using Silo.ProductRecommend.Web.Components;
 using Silo.ProductRecommend.Web.Endpoints;
 using Silo.ProductRecommend.Web.Security;
@@ -41,11 +44,13 @@ builder.Services.ConfigureApplicationCookie(o =>
     o.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
     o.ExpireTimeSpan = TimeSpan.FromDays(7);
     o.SlidingExpiration = true;
+
+    // API clients must get 401/403, not an HTML redirect to the login page.
+    o.Events.OnRedirectToLogin = ctx => ApiAwareRedirect(ctx, StatusCodes.Status401Unauthorized);
+    o.Events.OnRedirectToAccessDenied = ctx => ApiAwareRedirect(ctx, StatusCodes.Status403Forbidden);
 });
 
-// 3. Application, infrastructure, options
-var indexingSettings = config.GetSection("Indexing").Get<IndexingSettings>() ?? new IndexingSettings();
-builder.Services.AddSingleton(indexingSettings);
+// 3. Application, infrastructure (OpenAI SDK + MAF), options
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(config);
 var seedOptions = config.GetSection(SeedOptions.SectionName).Get<SeedOptions>() ?? new SeedOptions();
@@ -53,16 +58,30 @@ var seedOptions = config.GetSection(SeedOptions.SectionName).Get<SeedOptions>() 
 // 4. UI
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 builder.Services.AddCascadingAuthenticationState();
-builder.Services.AddAuthorization();
-builder.Services.AddMudServices();
+builder.Services.AddAuthorization(AppPolicies.Configure);
+builder.Services.AddTelerikBlazor();
+
+// 5. API plumbing: safe error responses, per-user rate limiting of the paid search endpoint, health.
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<ApiExceptionHandler>();
+builder.Services.AddHealthChecks();
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.AddPolicy(AppPolicies.SearchRateLimit, http => RateLimitPartition.GetFixedWindowLimiter(
+        http.User.Identity?.Name ?? http.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+});
 
 var app = builder.Build();
 
-// 5. Migrate + seed (idempotent)
+// 6. Migrate + seed (idempotent)
 using (var scope = app.Services.CreateScope())
 {
     var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("Startup");
-    foreach (var problem in indexingSettings.Validate())
+    // The app starts without AI configuration (admin pages keep working); AI calls fail with a clear error instead.
+    foreach (var problem in app.Services.GetRequiredService<IndexingSettings>().Validate()
+                 .Concat(InfrastructureRegistration.ValidateAiConfiguration(config)))
     {
         logger.LogWarning("{Problem}", problem);
     }
@@ -70,22 +89,41 @@ using (var scope = app.Services.CreateScope())
     await DatabaseSeeder.SeedAsync(scope.ServiceProvider, seedOptions, logger);
 }
 
-// 6. Pipeline
+// 7. Pipeline
 if (!app.Environment.IsDevelopment())
 {
     app.UseHsts();
 }
 
+app.UseMiddleware<CorrelationIdMiddleware>();
+app.UseExceptionHandler();
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 app.UseAntiforgery();
 
+app.MapHealthChecks("/health").AllowAnonymous();
 app.MapAccountEndpoints();
+app.MapRecommendationEndpoints();
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 
 app.Run();
+
+static Task ApiAwareRedirect(RedirectContext<CookieAuthenticationOptions> context, int apiStatus)
+{
+    if (context.Request.Path.StartsWithSegments("/api"))
+    {
+        context.Response.StatusCode = apiStatus;
+    }
+    else
+    {
+        context.Response.Redirect(context.RedirectUri);
+    }
+
+    return Task.CompletedTask;
+}
 
 /// <summary>Enables <c>WebApplicationFactory&lt;Program&gt;</c> in tests.</summary>
 public partial class Program { }

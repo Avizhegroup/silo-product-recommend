@@ -11,16 +11,15 @@ builder.Services.AddPersistence(
     database["Provider"] ?? "SqlServer",
     database["ConnectionString"] ?? throw new InvalidOperationException("Database:ConnectionString is not configured."));
 
-var settings = config.GetSection("Indexing").Get<IndexingSettings>() ?? new IndexingSettings();
-var problems = settings.Validate();
+// The worker cannot do anything useful without the embedding model: fail fast with every problem listed.
+var problems = InfrastructureRegistration.ValidateAiConfiguration(config, includeLlm: false);
 if (problems.Count > 0)
 {
-    throw new InvalidOperationException("Invalid Indexing configuration: " + string.Join(" ", problems));
+    throw new InvalidOperationException("Invalid AI configuration: " + string.Join(" ", problems));
 }
 
-builder.Services.AddSingleton(settings);
 builder.Services.AddApplication();
-builder.Services.AddInfrastructure(config);
+builder.Services.AddInfrastructure(config); // registers IndexingSettings (derived from "Embedding") and the OpenAI-SDK adapter
 builder.Services.AddHostedService<IndexingWorker>();
 
 await builder.Build().RunAsync();

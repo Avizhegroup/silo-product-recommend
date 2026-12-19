@@ -12,6 +12,13 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<ProductImageEmbedding> ProductImageEmbeddings => Set<ProductImageEmbedding>();
     public DbSet<IndexingJob> IndexingJobs => Set<IndexingJob>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<RecommendationRequest> RecommendationRequests => Set<RecommendationRequest>();
+    public DbSet<EvaluationCase> EvaluationCases => Set<EvaluationCase>();
+    public DbSet<EvaluationRun> EvaluationRuns => Set<EvaluationRun>();
+    public DbSet<EvaluationCaseResult> EvaluationCaseResults => Set<EvaluationCaseResult>();
+
+    /// <summary>Read-only view over the existing catalogue (see Docs/sql/vw_ProductCatalog.sql).</summary>
+    public DbSet<CatalogProduct> CatalogProducts => Set<CatalogProduct>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

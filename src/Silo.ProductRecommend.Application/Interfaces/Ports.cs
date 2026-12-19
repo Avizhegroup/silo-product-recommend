@@ -12,6 +12,8 @@ public interface IProductImageRepository
     Task AddAsync(ProductImage image, CancellationToken ct);
     Task UpdateAsync(ProductImage image, CancellationToken ct);
     Task<int> CountActiveAsync(CancellationToken ct);
+    Task<ProductImage?> GetByPublicIdAsync(Guid publicId, CancellationToken ct);
+    Task<IReadOnlyDictionary<long, Guid>> GetPublicIdsAsync(IReadOnlyCollection<long> imageIds, CancellationToken ct);
 
     /// <summary>Active images that have no embedding for the given model id AND version.</summary>
     Task<IReadOnlyList<long>> GetActiveImageIdsWithoutEmbeddingAsync(string modelId, string modelVersion, CancellationToken ct);
