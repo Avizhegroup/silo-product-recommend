@@ -13,6 +13,9 @@ public interface IProductImageRepository
     Task UpdateAsync(ProductImage image, CancellationToken ct);
     Task<int> CountActiveAsync(CancellationToken ct);
     Task<ProductImage?> GetByPublicIdAsync(Guid publicId, CancellationToken ct);
+
+    /// <summary>Identity of every active image, used to detect files that disappeared from the folder.</summary>
+    Task<IReadOnlyList<ProductImageKey>> GetActiveKeysAsync(CancellationToken ct);
     Task<IReadOnlyDictionary<long, Guid>> GetPublicIdsAsync(IReadOnlyCollection<long> imageIds, CancellationToken ct);
 
     /// <summary>Active images that have no embedding for the given model id AND version.</summary>
@@ -56,6 +59,13 @@ public interface ITransactionRunner
 public interface IAuditService
 {
     Task WriteAsync(string userName, string action, string entityType, string? entityId, string? details, CancellationToken ct);
+}
+
+/// <summary>Walks the image folder and describes every file (product id from the folder name, size, hash).</summary>
+public interface IProductImageScanner
+{
+    /// <exception cref="Exceptions.RequestValidationException">The configured folder does not exist.</exception>
+    IAsyncEnumerable<ScanEntry> ScanAsync(CancellationToken ct);
 }
 
 /// <summary>Reads product images from storage. Implementations must prevent path traversal.</summary>

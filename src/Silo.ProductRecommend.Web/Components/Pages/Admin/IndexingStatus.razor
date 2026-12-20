@@ -26,6 +26,7 @@ else
     <div class="toolbar">
         <span>مدل فعلی: <strong class="ltr">@_overview.ModelId</strong> (<span class="ltr">@_overview.ModelVersion</span>)</span>
         <TelerikButton OnClick="LoadOverviewAsync" Enabled="@(!Busy)">بروزرسانی</TelerikButton>
+        <TelerikButton OnClick="ScanFolderAsync" Enabled="@(!Busy)" ThemeColor="@ThemeConstants.Button.ThemeColor.Primary">اسکن پوشه تصاویر</TelerikButton>
         <TelerikButton OnClick="ReindexOutdatedAsync" Enabled="@(!Busy)" ThemeColor="@ThemeConstants.Button.ThemeColor.Primary">ایندکس تصاویر قدیمی</TelerikButton>
     </div>
 
@@ -144,6 +145,16 @@ else
             _overview = await Dispatcher.QueryAsync(new GetIndexingOverviewQuery());
         });
     }
+
+    private Task ScanFolderAsync() =>
+        RunAsync(async () =>
+        {
+            var r = await Dispatcher.SendAsync(new ScanImageFolderCommand(await CurrentUserNameAsync()));
+            NotifySuccess($"اسکن انجام شد: {r.Created} جدید، {r.Updated} تغییرکرده، {r.Unchanged} بدون تغییر، {r.Skipped} ردشده، {r.Deactivated} غیرفعال‌شده.");
+            if (r.DeactivationSkipped)
+                NotifyWarning("هیچ فایلی پیدا نشد؛ به همین دلیل تصاویر حذف‌شده غیرفعال نشدند. مسیر پوشه تصاویر را بررسی کنید.");
+            _overview = await Dispatcher.QueryAsync(new GetIndexingOverviewQuery());
+        });
 
     private Task ReindexOutdatedAsync() =>
         RunAsync(async () =>

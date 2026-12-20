@@ -63,6 +63,7 @@ public class InfrastructureRegistrationTests
         Assert.IsType<MafRequirementsExtractor>(sp.GetRequiredService<IRequirementsExtractor>());
         Assert.IsType<MafCandidateReranker>(sp.GetRequiredService<ICandidateReranker>());
         Assert.IsType<MafChatAgentRunner>(sp.GetRequiredService<IChatAgentRunner>());
+        Assert.IsType<Silo.ProductRecommend.Infrastructure.ImageStorage.LocalImageScanner>(sp.GetRequiredService<IProductImageScanner>());
     }
 
     [Fact]

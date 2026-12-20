@@ -24,29 +24,43 @@ public static class DatabaseSeeder
             }
         }
 
+        var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
+
         if (string.IsNullOrWhiteSpace(options.AdminUserName) || string.IsNullOrWhiteSpace(options.AdminPassword))
         {
-            logger.LogWarning("Seed:AdminUserName / Seed:AdminPassword are not configured; no administrator was created.");
-            return;
+            logger.LogWarning("Seed:AdminUserName / Seed:AdminPassword are not configured; no first administrator was created.");
+        }
+        else
+        {
+            await EnsureUserAsync(userManager, options.AdminUserName, options.AdminPassword, options.AdminFullName, isAdministrator: true, logger);
         }
 
-        var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
-        var admin = await userManager.FindByNameAsync(options.AdminUserName);
-        if (admin is null)
+        foreach (var user in options.Users ?? [])
         {
-            admin = new ApplicationUser
+            if (string.IsNullOrWhiteSpace(user.UserName) || string.IsNullOrWhiteSpace(user.Password))
             {
-                UserName = options.AdminUserName,
-                FullName = options.AdminFullName,
-                EmailConfirmed = true
-            };
-            Ensure(await userManager.CreateAsync(admin, options.AdminPassword), "create administrator");
-            logger.LogInformation("Administrator '{UserName}' created.", options.AdminUserName);
+                logger.LogWarning("A Seed:Users entry without UserName or Password was ignored.");
+                continue;
+            }
+
+            await EnsureUserAsync(userManager, user.UserName, user.Password, user.FullName, user.IsAdministrator, logger);
+        }
+    }
+
+    private static async Task EnsureUserAsync(
+        UserManager<ApplicationUser> userManager, string userName, string password, string? fullName, bool isAdministrator, ILogger logger)
+    {
+        var user = await userManager.FindByNameAsync(userName);
+        if (user is null)
+        {
+            user = new ApplicationUser { UserName = userName, FullName = fullName, EmailConfirmed = true };
+            Ensure(await userManager.CreateAsync(user, password), $"create user '{userName}'");
+            logger.LogInformation("User '{UserName}' created.", userName);
         }
 
-        if (!await userManager.IsInRoleAsync(admin, AppRoles.Administrator))
+        if (isAdministrator && !await userManager.IsInRoleAsync(user, AppRoles.Administrator))
         {
-            Ensure(await userManager.AddToRoleAsync(admin, AppRoles.Administrator), "assign administrator role");
+            Ensure(await userManager.AddToRoleAsync(user, AppRoles.Administrator), $"assign administrator role to '{userName}'");
         }
     }
 

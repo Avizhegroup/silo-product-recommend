@@ -37,3 +37,18 @@ public sealed record ImageIndexingStatusDto(
     string? LastError);
 
 public sealed record ProductIndexingStatusDto(long ProductId, IReadOnlyList<ImageIndexingStatusDto> Images);
+
+/// <summary>An image file found by the folder scanner, fully described and hashed.</summary>
+public sealed record ScannedImage(
+    long ProductId, string RelativePath, string FileName, string MimeType, int Width, int Height, string ContentHash);
+
+/// <summary>
+/// One file seen by the scanner. <see cref="ProductId"/> is null when the path does not follow the
+/// <c>{productId}/file</c> convention; <see cref="Image"/> is null when the file could not be read or is unsupported.
+/// </summary>
+public sealed record ScanEntry(string RelativePath, long? ProductId, ScannedImage? Image);
+
+public sealed record ProductImageKey(long Id, long ProductId, string RelativePath);
+
+public sealed record ScanImageFolderResult(
+    int Created, int Updated, int Unchanged, int Skipped, int Deactivated, bool DeactivationSkipped);

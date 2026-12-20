@@ -7,17 +7,14 @@ jobs:
   test:
     runs-on: ubuntu-latest
     env:
-      # Telerik UI for Blazor is licensed. Create these repository secrets:
-      #   TELERIK_NUGET_USER / TELERIK_NUGET_KEY : credentials of the private feed https://nuget.telerik.com/v3/index.json
-      #   TELERIK_LICENSE                        : the license key (Telerik "License Key" download)
+      # Telerik UI for Blazor is licensed: make the package reachable from the sources in nuget.config
+      # (a feed with credentials, or a local/private mirror) and provide the license key as a repository secret.
       TELERIK_LICENSE: ${{ secrets.TELERIK_LICENSE }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - name: Add Telerik feed credentials
-        run: dotnet nuget update source telerik --username "${{ secrets.TELERIK_NUGET_USER }}" --password "${{ secrets.TELERIK_NUGET_KEY }}" --store-password-in-clear-text --configfile nuget.config
       - run: dotnet restore
       - run: dotnet build --no-restore -c Release
       - run: dotnet test --no-build -c Release --logger "trx;LogFileName=test-results.trx"

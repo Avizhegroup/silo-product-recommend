@@ -25,6 +25,7 @@ public static class InfrastructureRegistration
 
         services.Configure<ImageStorageOptions>(configuration.GetSection(ImageStorageOptions.SectionName));
         services.AddSingleton<IImageStorage, LocalImageStorage>();
+        services.AddSingleton<IProductImageScanner, LocalImageScanner>();
 
         services.AddSingleton(router);
         services.AddSingleton(embedding);

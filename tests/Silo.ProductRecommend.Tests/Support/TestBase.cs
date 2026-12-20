@@ -28,6 +28,7 @@ public abstract class TestBase : IDisposable
     protected FakeEmbeddingService Embeddings { get; } = new();
     protected FakeRequirementsExtractor Extractor { get; } = new();
     protected FakeReranker Reranker { get; } = new();
+    protected FakeImageScanner Scanner { get; } = new();
 
     protected IndexingSettings Settings { get; } = new()
     {
@@ -60,6 +61,7 @@ public abstract class TestBase : IDisposable
         services.AddSingleton<IMultimodalEmbeddingService>(Embeddings);
         services.AddSingleton<IRequirementsExtractor>(Extractor);
         services.AddSingleton<ICandidateReranker>(Reranker);
+        services.AddSingleton<IProductImageScanner>(Scanner);
         services.AddPersistence(o => o.UseSqlite(_connection));
         services.AddApplication();
 

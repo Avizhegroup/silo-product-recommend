@@ -1,4 +1,5 @@
 using Silo.ProductRecommend.Application.Dtos;
+using System.Runtime.CompilerServices;
 using Silo.ProductRecommend.Application.Interfaces;
 
 namespace Silo.ProductRecommend.Tests.Support;
@@ -77,5 +78,22 @@ public sealed class FakeReranker : ICandidateReranker
         if (Throw) throw new InvalidOperationException("llm down");
         return Task.FromResult(new RerankResult(
             OrderIds.Select(id => new RerankedItem(id, $"why {id}", ["match"], ["colour"])).ToList()));
+    }
+}
+
+/// <summary>Scripted image-folder scan: no file system involved.</summary>
+public sealed class FakeImageScanner : IProductImageScanner
+{
+    public List<ScanEntry> Entries { get; } = [];
+    public Exception? Throw { get; set; }
+
+    public async IAsyncEnumerable<ScanEntry> ScanAsync([EnumeratorCancellation] CancellationToken ct)
+    {
+        if (Throw is not null) throw Throw;
+        foreach (var entry in Entries.ToList())
+        {
+            await Task.Yield();
+            yield return entry;
+        }
     }
 }

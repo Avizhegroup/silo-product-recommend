@@ -143,6 +143,15 @@ public class IndexingSettingsTests
         Assert.True(new IndexingSettings().Validate().Count >= 3);
 
     [Fact]
+    public void NegativeScanInterval_IsReported() =>
+        Assert.Contains(new IndexingSettings { ModelId = "m", ModelVersion = "1", ExpectedDimensions = 8, ScanInterval = TimeSpan.FromMinutes(-1) }.Validate(),
+            p => p.Contains("ScanInterval"));
+
+    [Fact]
+    public void ZeroScanInterval_MeansStartupOnly_AndIsValid() =>
+        Assert.Empty(new IndexingSettings { ModelId = "m", ModelVersion = "1", ExpectedDimensions = 8, ScanInterval = TimeSpan.Zero }.Validate());
+
+    [Fact]
     public void ConfiguredSettingsAreValid() =>
         Assert.Empty(new IndexingSettings { ModelId = "m", ModelVersion = "1", ExpectedDimensions = 8 }.Validate());
 }

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Silo.ProductRecommend.Application.Dtos;
 using Silo.ProductRecommend.Application.Interfaces;
 using Silo.ProductRecommend.Domain.Entities;
 
@@ -41,6 +42,12 @@ public sealed class ProductImageRepository(ApplicationDbContext db) : IProductIm
             .Where(x => ids.Contains(x.Id))
             .ToDictionaryAsync(x => x.Id, x => x.PublicId, ct);
     }
+
+    public async Task<IReadOnlyList<ProductImageKey>> GetActiveKeysAsync(CancellationToken ct) =>
+        await db.ProductImages.AsNoTracking()
+            .Where(x => x.IsActive)
+            .Select(x => new ProductImageKey(x.Id, x.ProductId, x.RelativePath))
+            .ToListAsync(ct);
 
     public Task<int> CountActiveAsync(CancellationToken ct) =>
         db.ProductImages.CountAsync(x => x.IsActive, ct);

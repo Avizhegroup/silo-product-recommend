@@ -6,6 +6,9 @@ public sealed class ImageStorageOptions
 
     /// <summary>Root folder of product images. Keep it outside wwwroot (issue #1, section 4.1).</summary>
     public string RootPath { get; set; } = string.Empty;
+
+    /// <summary>Files larger than this are skipped by the folder scan (and would be rejected by the embedding adapter anyway).</summary>
+    public long MaxFileBytes { get; set; } = 20 * 1024 * 1024;
 }
 
 /// <summary>
@@ -29,15 +32,6 @@ public sealed class AiRouterOptions
         if (string.IsNullOrWhiteSpace(ApiKey)) problems.Add("AiRouter:ApiKey is not configured.");
         return problems;
     }
-}
-
-public sealed class EmbeddingProviderOptions
-{
-    public const string SectionName = "EmbeddingProvider";
-
-    public string Model { get; set; } = string.Empty;
-    public string ApiKey { get; set; } = string.Empty;
-    public int MaxImageBytes { get; set; } = 20 * 1024 * 1024;
 }
 
 public sealed class EmbeddingOptions

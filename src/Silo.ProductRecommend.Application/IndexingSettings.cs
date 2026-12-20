@@ -14,6 +14,9 @@ public sealed class IndexingSettings
     public TimeSpan MaxRetryDelay { get; set; } = TimeSpan.FromHours(1);
     public TimeSpan PollInterval { get; set; } = TimeSpan.FromSeconds(5);
 
+    /// <summary>How often the Worker scans the image folder for new/changed/removed images. Zero disables the periodic scan.</summary>
+    public TimeSpan ScanInterval { get; set; } = TimeSpan.FromHours(1);
+
     /// <summary>Returns human-readable configuration problems (empty when the settings are usable).</summary>
     public IReadOnlyList<string> Validate()
     {
@@ -23,6 +26,7 @@ public sealed class IndexingSettings
         if (ExpectedDimensions <= 0) problems.Add("Indexing:ExpectedDimensions must be positive.");
         if (MaxAttempts < 1) problems.Add("Indexing:MaxAttempts must be at least 1.");
         if (LeaseDuration <= TimeSpan.Zero) problems.Add("Indexing:LeaseDuration must be positive.");
+        if (ScanInterval < TimeSpan.Zero) problems.Add("Indexing:ScanInterval cannot be negative.");
         return problems;
     }
 }
