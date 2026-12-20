@@ -26,7 +26,7 @@ public sealed class LocalImageScanner(IOptions<ImageStorageOptions> options) : I
         var configured = options.Value.RootPath;
         if (string.IsNullOrWhiteSpace(configured) || !Directory.Exists(configured))
         {
-            throw new RequestValidationException("The image folder configured in ImageStorage:RootPath does not exist.");
+            Directory.CreateDirectory(configured);
         }
 
         var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(configured));

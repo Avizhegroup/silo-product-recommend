@@ -45,12 +45,14 @@ The test project references the Web project, which uses `Telerik.UI.for.Blazor`;
 | `Persistence/CatalogAndVectorSearchTests.cs` | catalogue filters (price, stock, brand, currency), attribute parsing, vector search ordering/isolation/corruption |
 | `Persistence/MigrationTests.cs` | migrations apply, migrated schema equals the EF model, `Down` works, the catalogue view is not migrated |
 | `Infrastructure/OpenAiEmbeddingServiceTests.cs` | request shape sent through the real OpenAI SDK client, response parsing, error classification, size limits; `ConcurrencyGate` |
+| `Infrastructure/HttpMultimodalEmbeddingServiceTests.cs` | typed HTTP embedding adapter request/response shape, bearer authentication, status classification and cancellation |
 | `Infrastructure/LlmAgentTests.cs` | prompt construction, injection hardening, parsing of agent output, prompt constants |
 | `Infrastructure/LocalImageStorageTests.cs` | safe reads, path traversal rejection |
 | `Infrastructure/LocalImageScannerTests.cs` | folder convention, hashing, dimensions, skipped/oversized/corrupt files |
 | `Infrastructure/InfrastructureRegistrationTests.cs` | settings derivation from `Embedding`, DI wiring, configuration validation |
 | `Web/WebTests.cs` | return-url safety, Persian dates and labels, page access attributes |
 | `Web/NavigationAndApiTests.cs` | sidebar per role, authorization policies, request binding, API error mapping, correlation ids |
+| `Web/MainLayoutTests.cs` | layout and drawer rendering for anonymous and signed-in users |
 | `Web/DatabaseSeederTests.cs` | roles, first administrator, extra users, idempotency |
 | `Documentation/DocumentationTests.cs` | documents exist and stay in sync with the code and `appsettings.json` files |
 

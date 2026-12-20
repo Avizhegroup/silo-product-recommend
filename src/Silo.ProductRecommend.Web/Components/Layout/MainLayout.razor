@@ -1,7 +1,7 @@
 @inherits LayoutComponentBase
 @inject AuthenticationStateProvider AuthenticationStateProvider
 
-<TelerikRootComponent>
+<TelerikRootComponent EnableRtl="true">
     <TelerikAppBar>
         <AppBarSection>
             <AuthorizeView>
@@ -27,9 +27,9 @@
         <TelerikDrawer Data="@_items" TItem="NavItem" TextField="@nameof(NavItem.Text)" UrlField="@nameof(NavItem.Url)"
                        SeparatorField="@nameof(NavItem.Separator)" @bind-Expanded="@_expanded"
                        Mode="@DrawerMode.Push" Width="260px">
-            <Content>
+            <DrawerContent>
                 <main class="app-content">@Body</main>
-            </Content>
+            </DrawerContent>
         </TelerikDrawer>
     }
     else
